@@ -24,7 +24,7 @@ const TEXT = {
     offline: 'SENZA RETE: PUNTEGGI DEL TELEFONO', none: 'ANCORA NESSUN PUNTEGGIO', end: 'FINE',
     soundOn: 'SUONO SI', soundOff: 'SUONO NO', rotate: 'RUOTA IL TELEFONO', mags: 'CARICATORI', allLamps: 'TUTTE LE LUCI!',
     roll: 'R', life: 'VITA IN PIU!',
-    howTouch: ['SINISTRA: MUOVI E MIRA', 'DESTRA: TIENI PREMUTO PER SPARARE', 'DOPPIO COLPO DI LATO: CAPRIOLA'],
+    howTouch: ['SINISTRA: TRASCINA IL DITO PER MIRARE', 'DESTRA: TIENI PREMUTO PER SPARARE', 'DUE COLPETTI VELOCI DI LATO: CAPRIOLA'],
     howKeys: 'PC: FRECCE, Z SPARA, X CARICATORE, C CAPRIOLA',
     story: [
       'LE BARENE DELLA LAGUNA. ABBATTI I CASONI E LA TORRETTA PER TROVARE ARMI.',
@@ -40,7 +40,7 @@ const TEXT = {
     offline: 'NO NETWORK: SCORES ON THIS PHONE', none: 'NO SCORE YET', end: 'END',
     soundOn: 'SOUND ON', soundOff: 'SOUND OFF', rotate: 'TURN YOUR PHONE', mags: 'MAGAZINES', allLamps: 'ALL THE LIGHTS!',
     roll: 'R', life: 'EXTRA LIFE!',
-    howTouch: ['LEFT: MOVE AND AIM', 'RIGHT: HOLD TO FIRE', 'DOUBLE FLICK SIDEWAYS: ROLL'],
+    howTouch: ['LEFT: DRAG TO AIM', 'RIGHT: HOLD TO FIRE', 'TWO QUICK FLICKS SIDEWAYS: ROLL'],
     howKeys: 'PC: ARROWS, Z FIRE, X MAGAZINE, C ROLL',
     story: [
       'THE SALT MARSHES OF THE LAGOON. BRING DOWN THE HUTS AND THE TOWER TO FIND WEAPONS.',
@@ -162,29 +162,36 @@ const Intro = {
 function newGame() { stage = 0; carry = {}; go(Intro); }
 function start() { run = E.create(stage, hero, carry); Sound.play('start'); go(Play); }
 
-/* ---------- controls: left half = stick, right half = fire, buttons for magazine and roll ---------- */
+/* ---------- controls: left half = touchpad aiming, right half = fire, buttons for magazine and roll ---------- */
 const fingers = new Map(), keys = new Set(), hits = new Set();
 const BTN = { mag: [258, 116, 30, 11], roll: [292, 96, 12, 11] };
 const onBtn = (p, b) => Math.abs(p[0] - b[0]) < b[2] + 3 && Math.abs(p[1] - b[1]) < b[3] + 3;
+/* touchpad: the crosshair moves as much as the finger, times the gain, a little more on fast moves */
+const AIM = { gain: 1.6, boost: 0.08, maxBoost: 2.6 };
 let usedTouch = false, pressed = {}, sideWas = 0, lastFlick = { dir: 0, at: -99 }, frameNo = 0;
-/* double tap to the side = roll: two pushes in the same direction within ~0.3 s */
+/* double tap to the side = roll. Keyboard: the same arrow twice within ~0.3 s.
+   Touch: two short flicks (quick touch moving sideways) in the same direction within ~0.4 s. */
+function flick(dir) {
+  if (lastFlick.dir === dir && frameNo - lastFlick.at < 25) { pressed.rollDir = dir; lastFlick = { dir: 0, at: -99 }; }
+  else lastFlick = { dir, at: frameNo };
+}
 function readInput() {
   let dx = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0), dy = (keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0);
-  let fire = keys.has('z') || keys.has('Z') || keys.has(' ');
+  let fire = keys.has('z') || keys.has('Z') || keys.has(' '), ax = 0, ay = 0, follow = false;
   for (const f of fingers.values()) {
-    if (f.role === 'stick') {
-      const ax = f.x - f.ox, ay = f.y - f.oy, d = Math.hypot(ax, ay);
-      if (d > 3) { const k = Math.min(1, d / 18) / d; dx = ax * k; dy = ay * k; }
+    if (f.role === 'aim') {
+      const mx = f.x - f.lx, my = f.y - f.ly, k = AIM.gain * Math.min(AIM.maxBoost, 1 + Math.hypot(mx, my) * AIM.boost);
+      ax += mx * k; ay += my * k; f.lx = f.x; f.ly = f.y; follow = true;
     } else if (f.role === 'fire') fire = true;
   }
   const side = dx > .6 ? 1 : dx < -.6 ? -1 : 0;
-  let rollDir = 0;
   if (side && side !== sideWas) {
-    if (lastFlick.dir === side && frameNo - lastFlick.at < 18) { rollDir = side; lastFlick = { dir: 0, at: -99 }; }
+    if (lastFlick.dir === side && frameNo - lastFlick.at < 18) { pressed.rollDir = side; lastFlick = { dir: 0, at: -99 }; }
     else lastFlick = { dir: side, at: frameNo };
   }
   sideWas = side;
-  const inp = { dx, dy, fire, rollDir, mag: hits.has('x') || hits.has('X') || pressed.mag,
+  const rollDir = pressed.rollDir || 0;
+  const inp = { dx, dy, ax, ay, follow, fire, rollDir, mag: hits.has('x') || hits.has('X') || pressed.mag,
     roll: hits.has('c') || hits.has('C') || pressed.roll || !!rollDir };
   hits.clear(); pressed = {};
   return inp;
@@ -379,9 +386,18 @@ function drawButtons() {
   g.globalAlpha = .4; rect('#000', mx - mw, my - mh, mw * 2, mh * 2); rect('#000', rx - rw, ry - rh, rw * 2, rh * 2); g.globalAlpha = 1;
   PF.wrap(MAG_CALL, 12).forEach((s, i) => txt(s, mx - PF.width(s) / 2, my - 6 + i * 7, '#ffd040'));
   txt(t('roll'), rx - 1, ry - 2, '#fff');
-  for (const f of fingers.values()) if (f.role === 'stick') {
-    g.globalAlpha = .3; rect('#fff', f.ox - 14, f.oy - 14, 28, 28); rect('#fff', f.x - 5, f.y - 5, 10, 10); g.globalAlpha = 1;
-  }
+  for (const f of fingers.values()) if (f.role === 'aim') { g.globalAlpha = .25; rect('#fff', f.x - 4, f.y - 4, 8, 8); g.globalAlpha = 1; }
+}
+/* phones that allow it (Android) go full screen and landscape at the first touch */
+let triedFull = false;
+function goFullScreen() {
+  if (triedFull) return;
+  triedFull = true;
+  const el = document.documentElement;
+  try {
+    if (el.requestFullscreen && !document.fullscreenElement)
+      el.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
+  } catch (e) { /* not supported: the game works in the page */ }
 }
 
 /* ---------- input ---------- */
@@ -391,17 +407,22 @@ addEventListener('pointerdown', e => {
   if (e.target === nameInput) return;   // let the phone open the keyboard
   e.preventDefault();
   const p = pos(e);
-  if (e.pointerType === 'touch') usedTouch = true;
+  if (e.pointerType === 'touch') { usedTouch = true; goFullScreen(); }
   const b = btns.find(b => p[0] >= b.x && p[0] < b.x + b.w && p[1] >= b.y && p[1] < b.y + b.h);
   if (b) { b.fn(); return; }
   if (scene !== Play) return;
-  let role = p[0] < W / 2 ? 'stick' : 'fire';
+  let role = p[0] < W / 2 ? 'aim' : 'fire';
   for (const k in BTN) if (onBtn(p, BTN[k])) role = k;
   if (role === 'mag' || role === 'roll') pressed[role] = true;
-  fingers.set(e.pointerId, { role, ox: p[0], oy: p[1], x: p[0], y: p[1] });
+  fingers.set(e.pointerId, { role, ox: p[0], oy: p[1], x: p[0], y: p[1], lx: p[0], ly: p[1], at: frameNo });
 }, { passive: false });
 addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (f) [f.x, f.y] = pos(e); });
-const lift = e => fingers.delete(e.pointerId);
+const lift = e => {
+  const f = fingers.get(e.pointerId);
+  /* a short touch that moved sideways is a flick: two in the same direction make a roll */
+  if (f && f.role === 'aim' && frameNo - f.at < 15 && Math.abs(f.x - f.ox) > 10 && Math.abs(f.x - f.ox) > Math.abs(f.y - f.oy) * 1.5) flick(Math.sign(f.x - f.ox));
+  fingers.delete(e.pointerId);
+};
 addEventListener('pointerup', lift);
 addEventListener('pointercancel', lift);
 addEventListener('blur', () => { fingers.clear(); keys.clear(); });

@@ -19,7 +19,7 @@ It follows [Save Classic Arcade](https://github.com/Boogs77/salvate-classic-arca
 - Enemy shots fly towards the screen and can be shot down. A stage ends when the ENEMY gauge is empty.
 
 ## Controls
-- Phone: left half = stick (move and aim; two quick flicks to a side = roll), right half = hold to fire, **LANCIA IL CARICATORE** button, R button = roll. Tap the score in the top-left corner to pause.
+- Phone: left half = drag to aim, like a touchpad (the fighter walks under the crosshair; two quick flicks to a side = roll), right half = hold to fire, **LANCIA IL CARICATORE** button, R button = roll. Tap the score in the top-left corner to pause. On Android the game goes full screen at the first touch.
 - Keyboard: arrows move, Z fire (the fighter stands still, only the crosshair moves), X throw a magazine, C roll (or double-tap left/right), P or Esc pause.
 
 ## Leaderboard

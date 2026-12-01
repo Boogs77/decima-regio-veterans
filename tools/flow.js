@@ -51,10 +51,15 @@ assert.strictEqual(G.run.weapon, 'DP', 'the warrior starts with twin pistols');
 // touch: the left half moves player and crosshair, the right half fires, the magazine button throws
 const px = G.run.px, cx = G.run.cx;
 ev('pointerdown', 80, 120, 1); ev('pointermove', 100, 120, 1); wait(.4);
-assert(G.run.px > px + 5 && G.run.cx > cx + 10, 'the stick does not move player and crosshair');
+assert(G.run.px > px + 5 && G.run.cx > cx + 10, 'aiming with the finger does not move crosshair and player');
 ev('pointerdown', 200, 150, 2); const px2 = G.run.px; wait(.3);
 assert(Math.abs(G.run.px - px2) < .01, 'the player must stand still while firing');
 ev('pointerup', 200, 150, 2); ev('pointerup', 100, 120, 1); wait(.1);
+// two quick flicks to the right make a roll
+const swipe = (id, x) => { ev('pointerdown', x, 120, id); wait(.03); ev('pointermove', x + 20, 120, id); wait(.03); ev('pointerup', x + 20, 120, id); wait(.05); };
+swipe(4, 40); swipe(5, 40);
+assert(G.run.roll > 0 && G.run.rollDir === 1, 'two flicks to the right do not roll');
+wait(.5);
 const mags = G.run.mags; tap(258, 116);
 assert.strictEqual(G.run.mags, mags - 1, 'the magazine button does not throw');
 assert.deepStrictEqual(said, ['Lancia il caricatore!'], 'the magazine throw is not called out');
