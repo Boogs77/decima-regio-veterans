@@ -23,7 +23,7 @@ It follows [Save Classic Arcade](https://github.com/Boogs77/salvate-classic-arca
 - Keyboard: arrows move, Z fire (the fighter stands still, only the crosshair moves), X throw a magazine, C roll (or double-tap left/right), P or Esc pause.
 
 ## Leaderboard
-Online, on the same Firebase project as the two Save Classic Arcade games, collection `scores3`. The rules for all three games are in `firestore.rules`: paste them in the Firebase console (Firestore Database > Rules) and publish. Until then, and without network, scores are kept on each phone.
+Online, on the same Firebase project as the two Save Classic Arcade games, collection `scores3`. The rules for all three games are in `firestore.rules` and are published in the Firebase console (Firestore Database > Rules). Without network, scores are kept on each phone.
 
 ## Files
 - `index.html`, `game.js`: page, scenes, controls and drawing.
