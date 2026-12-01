@@ -1,5 +1,5 @@
 // Rules for the whole Firebase project: Save Classic Arcade (scores), Save Classic Arcade 2 (scores2)
-// and Decima Regio Veterans (scores3).
+// Decima Regio Veterans (scores3) and Pangrazzi: The Neighbor Game (pangrazzi/{game}/scores).
 // Paste into Firebase console > Firestore Database > Rules, replacing everything, then Publish.
 // Anyone can read the scores and add one; nobody can change or delete them.
 rules_version = '2';
@@ -45,6 +45,21 @@ service cloud.firestore {
         && request.resource.data.level >= 1
         && request.resource.data.level <= 6
         && request.resource.data.hero in ['pro', 'ninja', 'amateur', 'warrior'];
+    }
+    match /pangrazzi/{game}/scores/{id} {
+      allow read: if true;
+      allow create: if game in ['arcade', 'leak', 'mush', 'mouse', 'smoke', 'gas', 'snow', 'ice', 'wood', 'bear', 'recycle', 'gutter', 'laundry', 'tourists']
+        && request.resource.data.keys().hasOnly(['name', 'score', 'admin'])
+        && request.resource.data.keys().hasAll(['name', 'score', 'admin'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 10
+        && request.resource.data.score is int
+        && request.resource.data.score >= 1
+        && request.resource.data.score <= 200000
+        && request.resource.data.admin is int
+        && request.resource.data.admin >= 0
+        && request.resource.data.admin <= 4;
     }
   }
 }
