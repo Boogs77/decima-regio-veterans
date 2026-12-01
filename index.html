@@ -1,19 +1,39 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Decima Regio Veterans</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
 <style>
-  html, body { margin: 0; height: 100%; background: #111; color: #eee; font-family: monospace; }
-  main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 16px; }
-  h1 { font-size: 1.6rem; letter-spacing: 2px; }
+html, body { margin: 0; height: 100%; background: #111; overscroll-behavior: none; }
+body { display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+/* landscape 16:9, explicit width and height (not only aspect-ratio, which some phones lack) */
+#wrap { position: relative; width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
+@supports (height: 100dvh) {
+  #wrap { width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); }
+}
+canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+#name { position: absolute; display: none; box-sizing: border-box; padding: 0; outline: none; border: 2px solid #1a1418;
+  background: #f0e8d8; color: #1a1418; font-family: monospace; font-weight: bold; text-transform: uppercase; text-align: center;
+  -webkit-user-select: text; user-select: text; touch-action: auto; }
 </style>
 </head>
 <body>
-<main>
-  <h1>DECIMA REGIO VETERANS</h1>
-  <p>In arrivo &middot; Coming soon</p>
-</main>
+<div id="wrap">
+  <canvas id="c" width="320" height="180"></canvas>
+  <input id="name" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false">
+</div>
+<script src="pixel-font.js?v=1"></script>
+<script src="characters.js?v=1"></script>
+<script src="stages.js?v=1"></script>
+<script src="engine.js?v=1"></script>
+<script src="leaderboard-config.js?v=1"></script>
+<script src="leaderboard.js?v=1"></script>
+<script src="sound.js?v=1"></script>
+<script src="game.js?v=1"></script>
 </body>
 </html>

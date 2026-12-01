@@ -1,0 +1,50 @@
+// Rules for the whole Firebase project: Save Classic Arcade (scores), Save Classic Arcade 2 (scores2)
+// and Decima Regio Veterans (scores3).
+// Paste into Firebase console > Firestore Database > Rules, replacing everything, then Publish.
+// Anyone can read the scores and add one; nobody can change or delete them.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /scores/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'score'])
+        && request.resource.data.keys().hasAll(['name', 'score'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 10
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0
+        && request.resource.data.score <= 100000;
+    }
+    match /scores2/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'score', 'level', 'hero'])
+        && request.resource.data.keys().hasAll(['name', 'score', 'level', 'hero'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 10
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0
+        && request.resource.data.score <= 100000
+        && request.resource.data.level is int
+        && request.resource.data.level >= 1
+        && request.resource.data.level <= 4
+        && request.resource.data.hero in ['nerd', 'kid', 'gamer', 'boss'];
+    }
+    match /scores3/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'score', 'level', 'hero'])
+        && request.resource.data.keys().hasAll(['name', 'score', 'level', 'hero'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 10
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0
+        && request.resource.data.score <= 500000
+        && request.resource.data.level is int
+        && request.resource.data.level >= 1
+        && request.resource.data.level <= 6
+        && request.resource.data.hero in ['pro', 'ninja', 'amateur', 'warrior'];
+    }
+  }
+}
