@@ -48,19 +48,21 @@ assert.strictEqual(G.scene, S.Play);
 assert.strictEqual(G.run.ch.id, 'warrior');
 assert.strictEqual(G.run.weapon, 'DP', 'the warrior starts with twin pistols');
 
-// touch: the left half moves player and crosshair, the right half fires, the magazine button throws
-const px = G.run.px, cx = G.run.cx;
-ev('pointerdown', 80, 120, 1); ev('pointermove', 100, 120, 1); wait(.4);
-assert(G.run.px > px + 5 && G.run.cx > cx + 10, 'aiming with the finger does not move crosshair and player');
-ev('pointerdown', 200, 150, 2); const px2 = G.run.px; wait(.3);
-assert(Math.abs(G.run.px - px2) < .01, 'the player must stand still while firing');
-ev('pointerup', 200, 150, 2); ev('pointerup', 100, 120, 1); wait(.1);
+// touch: the crosshair goes where the finger is (a little above it), fires while held, the player follows
+const px = G.run.px;
+ev('pointerdown', 230, 110, 1); wait(.4);
+assert.strictEqual(G.run.cx, 230); assert.strictEqual(G.run.cy, 96);
+assert(G.run.px > px + 20, 'the player does not walk under the crosshair');
+assert(played.has('shot'), 'holding the finger does not fire');
+ev('pointermove', 120, 90, 1); wait(.1);
+assert.strictEqual(G.run.cx, 120, 'the crosshair does not follow the finger');
+ev('pointerup', 120, 90, 1); wait(.1);
 // two quick flicks to the right make a roll
 const swipe = (id, x) => { ev('pointerdown', x, 120, id); wait(.03); ev('pointermove', x + 20, 120, id); wait(.03); ev('pointerup', x + 20, 120, id); wait(.05); };
 swipe(4, 40); swipe(5, 40);
 assert(G.run.roll > 0 && G.run.rollDir === 1, 'two flicks to the right do not roll');
 wait(.5);
-const mags = G.run.mags; tap(258, 116);
+const mags = G.run.mags; tap(262, 27);
 assert.strictEqual(G.run.mags, mags - 1, 'the magazine button does not throw');
 assert.deepStrictEqual(said, ['Lancia il caricatore!'], 'the magazine throw is not called out');
 
@@ -73,8 +75,7 @@ for (let n = 0; n < 5; n++) {
   assert.strictEqual(G.run.stage, n);
   G.run.killed = G.run.goal - 1; G.run.enemies = []; G.run.eb = []; G.run.inv = 999;
   G.run.enemies.push({ x: 160, y: 120, tx: 160, t: 0, fireT: 999 });
-  G.run.cx = 160; G.run.cy = 112;
-  ev('pointerdown', 250, 160, 3); wait(.3); ev('pointerup', 250, 160, 3);
+  ev('pointerdown', 160, 126, 3); wait(.3); ev('pointerup', 160, 126, 3);
   wait(1.5);
   if (n < 4) {
     assert.strictEqual(G.scene, S.Cleared, 'stage ' + (n + 1) + ' not cleared');

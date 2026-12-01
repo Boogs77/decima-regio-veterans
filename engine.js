@@ -133,8 +133,7 @@ function hitPlayer(run) {
   if (run.lives <= 0) { run.state = 'over'; ev(run, 'over'); }
 }
 
-/* inp: { dx, dy (-1..1, keyboard), ax, ay (crosshair shift in pixels, touch), follow (an aiming finger is down),
-   fire, mag, roll, rollDir } */
+/* inp: { dx, dy (-1..1, keyboard), aimX, aimY (touch: where the crosshair goes), fire, mag, roll, rollDir } */
 function step(run, inp) {
   run.t++;
   if (run.shake > 0) run.shake--;
@@ -145,11 +144,11 @@ function step(run, inp) {
   /* player and crosshair: walking moves both, firing locks the player */
   if (run.roll > 0) { run.roll--; run.px += run.rollDir * 2.4; }
   else {
-    if (inp.follow || inp.ax || inp.ay) {
-      /* touch: the crosshair follows the finger like a touchpad; while the finger is down the player walks under it */
-      run.cx += inp.ax; run.cy += inp.ay;
+    if (inp.aimX != null) {
+      /* touch: the crosshair goes where the finger is and the player walks under it, even while firing */
+      run.cx = inp.aimX; run.cy = inp.aimY;
       const d = clamp(run.cx, 10, W - 10) - run.px;
-      if (!inp.fire && Math.abs(d) > 3) { run.px += Math.sign(d) * Math.min(1.4, Math.abs(d)); run.face = Math.sign(d); }
+      if (Math.abs(d) > 3) { run.px += Math.sign(d) * Math.min(1.4, Math.abs(d)); run.face = Math.sign(d); }
     } else {
       if (!inp.fire) { run.px += inp.dx * 1.4; if (inp.dx) run.face = Math.sign(inp.dx); }
       run.cx += inp.dx * 2.4; run.cy += inp.dy * 2.4;

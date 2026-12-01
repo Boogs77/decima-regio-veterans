@@ -24,7 +24,7 @@ const TEXT = {
     offline: 'SENZA RETE: PUNTEGGI DEL TELEFONO', none: 'ANCORA NESSUN PUNTEGGIO', end: 'FINE',
     soundOn: 'SUONO SI', soundOff: 'SUONO NO', rotate: 'RUOTA IL TELEFONO', mags: 'CARICATORI', allLamps: 'TUTTE LE LUCI!',
     roll: 'R', life: 'VITA IN PIU!',
-    howTouch: ['SINISTRA: TRASCINA IL DITO PER MIRARE', 'DESTRA: TIENI PREMUTO PER SPARARE', 'DUE COLPETTI VELOCI DI LATO: CAPRIOLA'],
+    howTouch: ['TOCCA DOVE VUOI SPARARE E TIENI PREMUTO', 'IL PERSONAGGIO TI SEGUE DA SOLO', 'DUE COLPETTI VELOCI DI LATO O TASTO R: CAPRIOLA'],
     howKeys: 'PC: FRECCE, Z SPARA, X CARICATORE, C CAPRIOLA',
     story: [
       'LE BARENE DELLA LAGUNA. ABBATTI I CASONI E LA TORRETTA PER TROVARE ARMI.',
@@ -40,7 +40,7 @@ const TEXT = {
     offline: 'NO NETWORK: SCORES ON THIS PHONE', none: 'NO SCORE YET', end: 'END',
     soundOn: 'SOUND ON', soundOff: 'SOUND OFF', rotate: 'TURN YOUR PHONE', mags: 'MAGAZINES', allLamps: 'ALL THE LIGHTS!',
     roll: 'R', life: 'EXTRA LIFE!',
-    howTouch: ['LEFT: DRAG TO AIM', 'RIGHT: HOLD TO FIRE', 'TWO QUICK FLICKS SIDEWAYS: ROLL'],
+    howTouch: ['TOUCH WHERE YOU WANT TO SHOOT AND HOLD', 'YOUR FIGHTER FOLLOWS ON HIS OWN', 'TWO QUICK FLICKS SIDEWAYS OR R: ROLL'],
     howKeys: 'PC: ARROWS, Z FIRE, X MAGAZINE, C ROLL',
     story: [
       'THE SALT MARSHES OF THE LAGOON. BRING DOWN THE HUTS AND THE TOWER TO FIND WEAPONS.',
@@ -162,12 +162,13 @@ const Intro = {
 function newGame() { stage = 0; carry = {}; go(Intro); }
 function start() { run = E.create(stage, hero, carry); Sound.play('start'); go(Play); }
 
-/* ---------- controls: left half = touchpad aiming, right half = fire, buttons for magazine and roll ---------- */
+/* ---------- controls: touch where you want to shoot (hold = fire), buttons for magazine and roll ---------- */
 const fingers = new Map(), keys = new Set(), hits = new Set();
-const BTN = { mag: [258, 116, 30, 11], roll: [292, 96, 12, 11] };
+/* the magazine button sits in the sky, just under the score bar, so it never covers the ground */
+const BTN = { mag: [262, 27, 46, 9], roll: [292, 96, 12, 11] };
 const onBtn = (p, b) => Math.abs(p[0] - b[0]) < b[2] + 3 && Math.abs(p[1] - b[1]) < b[3] + 3;
-/* touchpad: the crosshair moves as much as the finger, times the gain, a little more on fast moves */
-const AIM = { gain: 1.6, boost: 0.08, maxBoost: 2.6 };
+/* the crosshair sits this many pixels above the finger, so the finger does not hide it */
+const AIM = { lift: 14 };
 let usedTouch = false, pressed = {}, sideWas = 0, lastFlick = { dir: 0, at: -99 }, frameNo = 0;
 /* double tap to the side = roll. Keyboard: the same arrow twice within ~0.3 s.
    Touch: two short flicks (quick touch moving sideways) in the same direction within ~0.4 s. */
@@ -177,13 +178,9 @@ function flick(dir) {
 }
 function readInput() {
   let dx = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0), dy = (keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0);
-  let fire = keys.has('z') || keys.has('Z') || keys.has(' '), ax = 0, ay = 0, follow = false;
-  for (const f of fingers.values()) {
-    if (f.role === 'aim') {
-      const mx = f.x - f.lx, my = f.y - f.ly, k = AIM.gain * Math.min(AIM.maxBoost, 1 + Math.hypot(mx, my) * AIM.boost);
-      ax += mx * k; ay += my * k; f.lx = f.x; f.ly = f.y; follow = true;
-    } else if (f.role === 'fire') fire = true;
-  }
+  let fire = keys.has('z') || keys.has('Z') || keys.has(' '), aimX = null, aimY = null;
+  /* the last finger down on the scene aims and fires */
+  for (const f of fingers.values()) if (f.role === 'aim') { aimX = f.x; aimY = f.y - AIM.lift; fire = true; }
   const side = dx > .6 ? 1 : dx < -.6 ? -1 : 0;
   if (side && side !== sideWas) {
     if (lastFlick.dir === side && frameNo - lastFlick.at < 18) { pressed.rollDir = side; lastFlick = { dir: 0, at: -99 }; }
@@ -191,7 +188,7 @@ function readInput() {
   }
   sideWas = side;
   const rollDir = pressed.rollDir || 0;
-  const inp = { dx, dy, ax, ay, follow, fire, rollDir, mag: hits.has('x') || hits.has('X') || pressed.mag,
+  const inp = { dx, dy, aimX, aimY, fire, rollDir, mag: hits.has('x') || hits.has('X') || pressed.mag,
     roll: hits.has('c') || hits.has('C') || pressed.roll || !!rollDir };
   hits.clear(); pressed = {};
   return inp;
@@ -384,9 +381,8 @@ function drawHud(r) {
 function drawButtons() {
   const [mx, my, mw, mh] = BTN.mag, [rx, ry, rw, rh] = BTN.roll;
   g.globalAlpha = .4; rect('#000', mx - mw, my - mh, mw * 2, mh * 2); rect('#000', rx - rw, ry - rh, rw * 2, rh * 2); g.globalAlpha = 1;
-  PF.wrap(MAG_CALL, 12).forEach((s, i) => txt(s, mx - PF.width(s) / 2, my - 6 + i * 7, '#ffd040'));
+  txt(MAG_CALL, mx - PF.width(MAG_CALL) / 2, my - 2, '#ffd040');
   txt(t('roll'), rx - 1, ry - 2, '#fff');
-  for (const f of fingers.values()) if (f.role === 'aim') { g.globalAlpha = .25; rect('#fff', f.x - 4, f.y - 4, 8, 8); g.globalAlpha = 1; }
 }
 /* phones that allow it (Android) go full screen and landscape at the first touch */
 let triedFull = false;
@@ -411,10 +407,11 @@ addEventListener('pointerdown', e => {
   const b = btns.find(b => p[0] >= b.x && p[0] < b.x + b.w && p[1] >= b.y && p[1] < b.y + b.h);
   if (b) { b.fn(); return; }
   if (scene !== Play) return;
-  let role = p[0] < W / 2 ? 'aim' : 'fire';
+  let role = 'aim';
   for (const k in BTN) if (onBtn(p, BTN[k])) role = k;
   if (role === 'mag' || role === 'roll') pressed[role] = true;
-  fingers.set(e.pointerId, { role, ox: p[0], oy: p[1], x: p[0], y: p[1], lx: p[0], ly: p[1], at: frameNo });
+  if (role === 'aim') for (const [id, f] of fingers) if (f.role === 'aim') fingers.delete(id);   // only one aiming finger
+  fingers.set(e.pointerId, { role, ox: p[0], oy: p[1], x: p[0], y: p[1], at: frameNo });
 }, { passive: false });
 addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (f) [f.x, f.y] = pos(e); });
 const lift = e => {
